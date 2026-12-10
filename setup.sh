@@ -387,14 +387,23 @@ if "nekozame.theme.css" not in t:
     t.append("nekozame.theme.css")
 json.dump(s, open(p, "w"), indent=4)
 PY
-    # after discord updates itself, vencord goes back in by itself (discord/vencord-watch)
+    # after discord updates itself, vencord goes back in by itself (discord/vencord-watch).
+    # macOS only lets a background job change another app if it has "App Management", and
+    # that can only be given to an app, so the watcher runs inside a tiny app of its own.
+    VAPP="$HOME/Applications/nekozame Vencord.app"
+    mkdir -p "$HOME/Applications"
+    # try: a failed run must not pop up an error box every 15 minutes
+    osacompile -o "$VAPP" -e 'try' -e "do shell script \"/bin/bash '$HERE/discord/vencord-watch'\"" -e 'end try'
+    defaults write "$VAPP/Contents/Info" LSUIElement -bool true
+    plutil -convert xml1 "$VAPP/Contents/Info.plist"
+    codesign --force --deep -s - "$VAPP" 2>/dev/null
     AGENT="$HOME/Library/LaunchAgents/com.nekozame.vencord.plist"
     cat > "$AGENT" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.nekozame.vencord</string>
-  <key>ProgramArguments</key><array><string>$HERE/discord/vencord-watch</string></array>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>$VAPP</string></array>
   <key>WatchPaths</key><array><string>/Applications/Discord.app/Contents/Resources</string></array>
   <key>StartInterval</key><integer>900</integer>
   <key>RunAtLoad</key><true/>
@@ -402,6 +411,7 @@ PY
 PLIST
     start_agent com.nekozame.vencord "$AGENT"
     ok "vencord in discord, with the nekozame theme on, and back by itself after discord updates"
+    echo "  · one click left: System Settings → Privacy & Security → App Management → + → ~/Applications/nekozame Vencord, switched on (without it macOS blocks the fix after updates)"
 else
     echo "  · no Discord here: install it, then run this again for the nekozame theme in it"
 fi
