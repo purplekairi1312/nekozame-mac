@@ -100,9 +100,8 @@ function nekozameShazam()
 end
 hs.urlevent.bind("shazam", nekozameShazam)
 
--- the focused app's menus (File, Edit...), from the bar: click its name there
-function nekozameAppMenu()
-    local app = hs.application.frontmostApplication()
+-- an app's menus as a pop-up menu (the macOS menu bar is under the bar)
+local function menusOf(app)
     local function convert(items, path)
         local out = {}
         for _, it in ipairs(items or {}) do
@@ -120,11 +119,99 @@ function nekozameAppMenu()
         end
         return out
     end
-    local menu = convert(app:getMenuItems(), {})
-    table.remove(menu, 1)  -- the Apple menu
+    return convert(app:getMenuItems(), {})
+end
+local function popup(menu)
     local m = hs.menubar.new(false)
     m:setMenu(menu)
     m:popupMenu(hs.mouse.absolutePosition(), true)
+end
+
+-- the focused app's menus, its own one first (GIMP → Settings and so on). Hammerspoon
+-- leaves the Apple menu out of these: it has its own button
+function nekozameAppMenu()
+    popup(menusOf(hs.application.frontmostApplication()))
+end
+
+-- the real Apple menu (About This Mac, System Settings, Recent Items, Force Quit, Sleep,
+-- Lock...), read through accessibility. the Option-key versions (Restart without asking,
+-- Force Quit <app>, System Information) stay hidden, as in the real one
+local function axMenu(menuEl)
+    local out, prev = {}, nil
+    for _, item in ipairs(menuEl or {}) do
+        local title = item:attributeValue("AXTitle") or ""
+        local first = title:match("^(%S+)")
+        if title == "" then
+            if #out > 0 and out[#out].title ~= "-" then table.insert(out, { title = "-" }) end
+            prev = nil
+        elseif prev and (prev == "About This Mac" or (first == prev:match("^(%S+)") and not title:find("…"))) then
+            -- an Option-key version of the one above
+        else
+            local entry = { title = title, disabled = item:attributeValue("AXEnabled") == false }
+            local sub = item[1]
+            if sub and sub:attributeValue("AXRole") == "AXMenu" and #sub > 0 then entry.menu = axMenu(sub)
+            else entry.fn = function() item:performAction("AXPress") end end
+            table.insert(out, entry)
+            prev = title
+        end
+    end
+    if out[#out] and out[#out].title == "-" then table.remove(out) end
+    return out
+end
+function nekozameAppleMenu()
+    local ax = hs.axuielement.applicationElement(hs.application.frontmostApplication())
+    local bar = ax and ax:attributeValue("AXMenuBar")
+    local apple = bar and bar[1]
+    if apple and apple[1] then popup(axMenu(apple[1])) end
+end
+
+-- Tailscale: on or off, the machines (click one to copy its address) and the switch
+local tailscale = "/usr/local/bin/tailscale"
+function nekozameTailscaleMenu()
+    local out = hs.execute(tailscale .. " status --json 2>/dev/null")
+    local st = out and hs.json.decode(out) or nil
+    local menu = {}
+    if not st then
+        popup({ { title = "Tailscale isn't running", disabled = true },
+                { title = "Open Tailscale", fn = function() hs.application.launchOrFocus("Tailscale") end } })
+        return
+    end
+    local on = st.BackendState == "Running"
+    table.insert(menu, { title = on and ("Connected as " .. (st.Self and st.Self.HostName or "?")) or "Disconnected", disabled = true })
+    table.insert(menu, { title = "-" })
+    local peers = {}
+    for _, p in pairs(st.Peer or {}) do table.insert(peers, p) end
+    table.sort(peers, function(a, b)
+        if a.Online ~= b.Online then return a.Online end
+        return a.HostName:lower() < b.HostName:lower()
+    end)
+    for _, p in ipairs(peers) do
+        local ip = p.TailscaleIPs and p.TailscaleIPs[1] or ""
+        table.insert(menu, { title = (p.Online and "●  " or "○  ") .. p.HostName, disabled = not on,
+            fn = function() hs.pasteboard.setContents(ip); hs.alert.show("copied " .. ip) end })
+    end
+    table.insert(menu, { title = "-" })
+    table.insert(menu, { title = on and "Disconnect" or "Connect", fn = function()
+        run(tailscale, { on and "down" or "up" })
+        hs.timer.doAfter(2, function() run("/opt/homebrew/bin/sketchybar", { "--trigger", "tailscale_change" }) end)
+    end })
+    table.insert(menu, { title = "Open Tailscale", fn = function() hs.application.launchOrFocus("Tailscale") end })
+    popup(menu)
+end
+
+-- AeroSpace's own menu: reload, its config, tiling on and off, quit
+function nekozameAerospaceMenu()
+    local aero = "/opt/homebrew/bin/aerospace"
+    local config = os.getenv("HOME") .. "/.config/aerospace/aerospace.toml"
+    popup({
+        { title = "Reload config", fn = function() run(aero, { "reload-config" }) end },
+        { title = "Open config", fn = function() run("/usr/bin/open", { "-t", config }) end },
+        { title = "Tiling on/off", fn = function() run(aero, { "enable", "toggle" }) end },
+        { title = "-" },
+        { title = "Quit AeroSpace", fn = function()
+            local a = hs.application.get("AeroSpace"); if a then a:kill() end
+        end },
+    })
 end
 
 -- the bar steps aside for fullscreen windows (a video, a game): it's drawn over
