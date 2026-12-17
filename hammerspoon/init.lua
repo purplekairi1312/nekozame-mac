@@ -127,6 +127,27 @@ function nekozameAppMenu()
     m:popupMenu(hs.mouse.absolutePosition(), true)
 end
 
+-- the bar steps aside for fullscreen windows (a video, a game): it's drawn over
+-- everything so the macOS menu bar never pops out, fullscreen too. it only brings
+-- back what it hid, so the tray button's 8 seconds aren't cut short
+local barHidden = false
+local function fullscreenBar()
+    local w = hs.window.focusedWindow()
+    -- macOS fullscreen, or a window covering its whole screen (VLC's and many
+    -- games' own fullscreen is one of those, not macOS's)
+    local full = w ~= nil and w:screen() ~= nil and (w:isFullScreen() or w:frame():equals(w:screen():fullFrame()))
+    if full == barHidden then return end
+    barHidden = full
+    run("/opt/homebrew/bin/sketchybar", { "--bar", "hidden=" .. (full and "on" or "off") })
+end
+-- a few looks, since apps and macOS's animation take a moment to settle
+local function soon() for _, t in ipairs({ 0.2, 0.7, 1.5 }) do hs.timer.doAfter(t, fullscreenBar) end end
+nekozameFullscreen = hs.window.filter.new(true)  -- global, so it isn't garbage collected
+nekozameFullscreen:subscribe({ hs.window.filter.windowFullscreened, hs.window.filter.windowUnfullscreened,
+    hs.window.filter.windowFocused, hs.window.filter.windowCreated, hs.window.filter.windowMoved,
+    hs.window.filter.windowDestroyed }, soon)
+nekozameSpaces = hs.spaces.watcher.new(soon):start()
+
 -- all the shortcuts: Cmd+Shift+/
 local help = [[
 apps: Cmd
