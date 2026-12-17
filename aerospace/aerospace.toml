@@ -279,6 +279,11 @@ run = 'move-node-to-workspace --focus-follows-window 7'
 [[on-window-detected]]
 if.app-id = 'com.moonlight-stream.Moonlight'
 run = 'move-node-to-workspace --focus-follows-window 7'
+# Scritchy Scratchy (Steam): its window has a fixed size, so it floats.
+# the id is Unity's default one, so other Unity games that kept it float too
+[[on-window-detected]]
+if.app-id = 'com.DefaultCompany.2D-URP'
+run = ['layout floating', 'move-node-to-workspace --focus-follows-window 7']
 # 8: downloads
 [[on-window-detected]]
 if.app-id = 'org.qbittorrent.qBittorrent'
