@@ -235,6 +235,44 @@ nekozameFullscreen:subscribe({ hs.window.filter.windowFullscreened, hs.window.fi
     hs.window.filter.windowDestroyed }, soon)
 nekozameSpaces = hs.spaces.watcher.new(soon):start()
 
+-- AeroSpace after an update: brew replaces the app, but the running one stays the old
+-- version until it restarts, and an old one with a newer config/CLI gets things wrong
+-- (the gaps went missing under the bar). so when the versions differ, it restarts by
+-- itself, once nobody's typing, and every window goes back to its workspace
+local aero = "/opt/homebrew/bin/aerospace"
+local function aerospaceOutdated()
+    local out = hs.execute(aero .. " --version 2>&1") or ""
+    local client = out:match("client version: (%S+)")
+    local server = out:match("server version: (%S+)")
+    return client and server and client ~= server
+end
+function nekozameAerospaceRefresh()
+    if not aerospaceOutdated() then return end
+    if hs.host.idleTime() < 120 then return end  -- in use: next time
+    local places = {}
+    for line in (hs.execute(aero .. " list-windows --all --format '%{window-id} %{workspace}'") or ""):gmatch("[^\n]+") do
+        local id, ws = line:match("^(%d+) (%S+)")
+        if id then places[id] = ws end
+    end
+    local shown = hs.execute(aero .. " list-workspaces --monitor all --visible") or ""
+    local app = hs.application.get("AeroSpace")
+    if app then app:kill() end
+    hs.timer.doAfter(2, function()
+        hs.application.open("AeroSpace")
+        hs.timer.doAfter(5, function()
+            for id, ws in pairs(places) do
+                hs.execute(aero .. " move-node-to-workspace --window-id " .. id .. " " .. ws)
+            end
+            for ws in shown:gmatch("%S+") do hs.execute(aero .. " workspace " .. ws) end
+        end)
+    end)
+end
+nekozameAerospaceTimer = hs.timer.doEvery(30 * 60, nekozameAerospaceRefresh)
+nekozameAerospaceWake = hs.caffeinate.watcher.new(function(e)
+    if e == hs.caffeinate.watcher.systemDidWake then hs.timer.doAfter(60, nekozameAerospaceRefresh) end
+end):start()
+hs.timer.doAfter(30, nekozameAerospaceRefresh)
+
 -- all the shortcuts: Cmd+Shift+/
 local help = [[
 apps: Cmd
