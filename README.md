@@ -10,23 +10,23 @@ nekozame for macOS.
 - Cmd for apps: Cmd+Return terminal, Cmd+E files, Cmd+Shift+E yazi, Cmd+B browser, on top of macOS's own. Cmd+Shift+/ shows every shortcut
 - A rounded [SketchyBar](https://github.com/FelixKratz/SketchyBar) bar: workspaces, the app's menus (click its name), what's playing, volume, bluetooth and the clock
 - The animated catshark wallpaper, sharp on any screen shape, with the nekozame logo small, big or not at all <3
-- The [nekozame theme](https://git.sr.ht/~purplekairi1312/nekozame-theme) in Ghostty (see-through), Emacs (with the nekozame logo on Doom's dashboard), cava, btop and yazi, and fastfetch with the bubble logo
+- The [nekozame theme](https://git.softnoise.space/nekozame-theme/) in Ghostty (see-through), Emacs (with the nekozame logo on Doom's dashboard), cava, btop and yazi, and fastfetch with the bubble logo
 - macOS in nekozame colours, as far as it lets you: dark, pink accents, pink text selection and purple-tinted icons. Folder colours are yours to pick: right-click a folder in Finder
 - Finder made handier: columns, folders first, hidden files shown, the full path in the title and a path bar (type / or ~ in a window to go anywhere), search in the folder you're in, nothing on the desktop (its files are in the Desktop folder) and no .DS_Store files on shares and USB drives
-- Zen, ready for privacy: Dark Reader, uBlock Origin, Privacy Badger, LibRedirect, Consent-O-Matic and [nekojs](https://git.sr.ht/~purplekairi1312/nekojs), DuckDuckGo, HTTPS-only, no telemetry, no WebRTC leaks (Helium optional, with the same). Zen in nekozame too: see-through toolbars, and pages, GitHub and YouTube in nekozame colours
+- Zen, ready for privacy: Dark Reader, uBlock Origin, Privacy Badger, LibRedirect, Consent-O-Matic and [nekojs](https://git.softnoise.space/nekojs/), DuckDuckGo, HTTPS-only, no telemetry, no WebRTC leaks (Helium optional, with the same). Zen in nekozame too: see-through toolbars, and pages, GitHub and YouTube in nekozame colours
 - The nekozame theme in Discord (through Vencord, put back by itself after Discord updates), Bitwig (through the Bitwig Theme Editor) and Heroic, when you have them. Run the setup again after they update
 - Doom Emacs as `$EDITOR`, always running as a daemon (evil mode or another editor if you want)
 - Tauon, the music player, in nekozame (your Navidrome or Jellyfin goes in its settings)
 - Tailscale and Moonlight
 - Music production on request: Bitwig, Reaper, LMMS and free plugins
-- Emulation on request: your games on the Mac or a NAS, RetroArch, PCSX2, Dolphin and PPSSPP (pick any), and your saves synced with your other machines the way [nekozame os](https://git.sr.ht/~purplekairi1312/nekozame-os) does it. Only the emulators' folders are set; your own settings stay
+- Emulation on request: your games on the Mac or a NAS, RetroArch, PCSX2, Dolphin and PPSSPP (pick any), and your saves synced with your other machines the way [nekozame os](https://git.softnoise.space/nekozame-os/) does it. Only the emulators' folders are set; your own settings stay
 
 ## Install
 
 Needs [Homebrew](https://brew.sh).
 
 ```sh
-git clone https://git.sr.ht/~purplekairi1312/nekozame-mac ~/.local/share/nekozame-mac
+git clone https://git.softnoise.space/nekozame-mac.git ~/.local/share/nekozame-mac
 ~/.local/share/nekozame-mac/setup.sh
 ```
 
