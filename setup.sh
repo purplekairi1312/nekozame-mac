@@ -72,8 +72,9 @@ step "Windows: AeroSpace"
 mkdir -p "$HOME/.config/nekozame"
 [ -s "$HOME/.config/nekozame/wm" ] || echo aerospace > "$HOME/.config/nekozame/wm"
 place "$HERE/aerospace/aerospace.toml" "$HOME/.config/aerospace/aerospace.toml"
-# one set of spaces across screens: what aerospace works best with (from the next login)
-defaults write com.apple.spaces spans-displays -bool true
+# separate spaces per screen (macOS's default): fullscreen on one screen no longer blanks
+# the other one. aerospace keeps its own workspaces, so it doesn't need one set of spaces
+defaults write com.apple.spaces spans-displays -bool false
 # Ctrl+Cmd+drag moves a window from anywhere on it, not just the title bar
 defaults write -g NSWindowShouldDragOnGesture -bool true
 # no window animations: macOS would animate every move AeroSpace makes, so windows
