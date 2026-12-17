@@ -258,6 +258,11 @@ run = 'move-node-to-workspace --focus-follows-window 7'
 [[on-window-detected]]
 if.app-id = 'org.prismlauncher.PrismLauncher'
 run = 'move-node-to-workspace --focus-follows-window 7'
+# Minecraft (from Prism): the game's window has no app id of its own (it's Java), so it's
+# found by its title. tiled like any window, so it sits under the bar instead of behind it
+[[on-window-detected]]
+if.window-title-regex-substring = '^Minecraft'
+run = ['layout tiling', 'move-node-to-workspace --focus-follows-window 7']
 [[on-window-detected]]
 if.app-id = 'net.pcsx2.pcsx2'
 run = 'move-node-to-workspace --focus-follows-window 7'
