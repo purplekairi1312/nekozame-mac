@@ -235,23 +235,22 @@ nekozameFullscreen:subscribe({ hs.window.filter.windowFullscreened, hs.window.fi
     hs.window.filter.windowDestroyed }, soon)
 nekozameSpaces = hs.spaces.watcher.new(soon):start()
 
--- Steam Remote Play streams: a window under the bar, as big as fits and centred (the
--- stream keeps the game's shape, so it can't fill the space under the bar), and the Dock
--- hidden while one is open for a bigger game. the Dock comes back as it was after
+-- Steam Remote Play streams: fullscreen on the Dell. the stream keeps the other computer's screen
+-- shape (agartha: 2560x1080), which is nearly the Mac's whole screen (2048x858) but wider
+-- than the space under the bar, so under the bar it left empty strips at the sides. the
+-- Dock is hidden while one is open, and comes back as it was after
 local function dockAutohide() return (hs.execute([[osascript -e 'tell application "System Events" to get autohide of dock preferences']]) or ""):match("true") ~= nil end
 local function setDockAutohide(on)
     run("/usr/bin/osascript", { "-e", 'tell application "System Events" to set autohide of dock preferences to ' .. tostring(on) })
 end
 local function placeStream(w)
     if not w or not w:screen() then return end
-    -- the space AeroSpace tiles in: under the bar (30 + 26), its 10px gaps, no Dock
-    local f = w:screen():fullFrame()
-    local area = hs.geometry.rect(f.x + 10, f.y + 56, f.w - 20, f.h - 66)
-    w:setFrame(area, 0)
-    hs.timer.doAfter(0.5, function()
-        local g = w:frame()
-        w:setTopLeft({ x = area.x + (area.w - g.w) / 2, y = area.y + (area.h - g.h) / 2 })
-    end)
+    if w:isFullScreen() then return end
+    -- on the Dell (the main screen); fullscreen once the window has moved
+    local dell = hs.screen.find("DELL") or hs.screen.primaryScreen()
+    if w:screen():id() == dell:id() then w:setFullScreen(true) return end
+    w:moveToScreen(dell, false, true, 0)
+    nekozameStreamTimer = hs.timer.doAfter(0.5, function() w:setFullScreen(true) end)
 end
 nekozameStreams = hs.window.filter.new(false):setAppFilter("steamstreamingclient")
 nekozameStreams:subscribe(hs.window.filter.windowCreated, function(w)
