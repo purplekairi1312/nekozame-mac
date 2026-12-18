@@ -252,6 +252,15 @@ run = 'move-node-to-workspace --focus-follows-window 6'
 [[on-window-detected]]
 if.app-id = 'com.valvesoftware.steam'
 run = 'move-node-to-workspace --focus-follows-window 7'
+# Steam's own window comes from its helper app, with an id of its own
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam.helper'
+run = 'move-node-to-workspace --focus-follows-window 7'
+# a game streamed from another computer (Steam Remote Play): fullscreen on 7, over the
+# Steam window, like a game played here (Ctrl+Cmd+F gives it back its tile)
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam.streamingclient'
+run = ['move-node-to-workspace --focus-follows-window 7', 'fullscreen on']
 [[on-window-detected]]
 if.app-id = 'com.heroicgameslauncher.hgl'
 run = 'move-node-to-workspace --focus-follows-window 7'
