@@ -252,6 +252,12 @@ run = 'move-node-to-workspace --focus-follows-window 6'
 [[on-window-detected]]
 if.app-id = 'com.valvesoftware.steam'
 run = 'move-node-to-workspace --focus-follows-window 7'
+# Steam's pop-up notifications are windows of its helper app too: they float
+# where you are and stop here, or the rule below would take you to 7 for each one
+[[on-window-detected]]
+if.app-id = 'com.valvesoftware.steam.helper'
+if.window-title-regex-substring = '^notificationtoasts'
+run = 'layout floating'
 # Steam's own window comes from its helper app, with an id of its own
 [[on-window-detected]]
 if.app-id = 'com.valvesoftware.steam.helper'
