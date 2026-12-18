@@ -235,6 +235,43 @@ nekozameFullscreen:subscribe({ hs.window.filter.windowFullscreened, hs.window.fi
     hs.window.filter.windowDestroyed }, soon)
 nekozameSpaces = hs.spaces.watcher.new(soon):start()
 
+-- Steam Remote Play streams: a window under the bar, as big as fits and centred (the
+-- stream keeps the game's shape, so it can't fill the space under the bar), and the Dock
+-- hidden while one is open for a bigger game. the Dock comes back as it was after
+local function dockAutohide() return (hs.execute([[osascript -e 'tell application "System Events" to get autohide of dock preferences']]) or ""):match("true") ~= nil end
+local function setDockAutohide(on)
+    run("/usr/bin/osascript", { "-e", 'tell application "System Events" to set autohide of dock preferences to ' .. tostring(on) })
+end
+local function placeStream(w)
+    if not w or not w:screen() then return end
+    -- the space AeroSpace tiles in: under the bar (30 + 26), its 10px gaps, no Dock
+    local f = w:screen():fullFrame()
+    local area = hs.geometry.rect(f.x + 10, f.y + 56, f.w - 20, f.h - 66)
+    w:setFrame(area, 0)
+    hs.timer.doAfter(0.5, function()
+        local g = w:frame()
+        w:setTopLeft({ x = area.x + (area.w - g.w) / 2, y = area.y + (area.h - g.h) / 2 })
+    end)
+end
+nekozameStreams = hs.window.filter.new(false):setAppFilter("steamstreamingclient")
+nekozameStreams:subscribe(hs.window.filter.windowCreated, function(w)
+    -- what the Dock was, kept across Hammerspoon reloads so it always comes back right
+    if hs.settings.get("nekozameDockWas") == nil then
+        hs.settings.set("nekozameDockWas", dockAutohide())
+        setDockAutohide(true)
+    end
+    -- once the Dock has gone and the stream's window has settled
+    hs.timer.doAfter(1, function() placeStream(w) end)
+end)
+nekozameStreams:subscribe(hs.window.filter.windowDestroyed, function()
+    hs.timer.doAfter(0.5, function()
+        if #nekozameStreams:getWindows() > 0 then return end
+        local was = hs.settings.get("nekozameDockWas")
+        if was ~= nil then setDockAutohide(was); hs.settings.set("nekozameDockWas", nil) end
+    end)
+end)
+nekozamePlaceStream = function() for _, w in ipairs(nekozameStreams:getWindows()) do placeStream(w) end end
+
 -- AeroSpace after an update: brew replaces the app, but the running one stays the old
 -- version until it restarts, and an old one with a newer config/CLI gets things wrong
 -- (the gaps went missing under the bar). so when the versions differ, it restarts by
