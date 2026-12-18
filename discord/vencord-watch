@@ -4,7 +4,14 @@
 # login agent: when Discord's files change, and every 15 minutes. Only where Vencord was set
 # up before. If Discord only just started (it restarts itself after updating), it's restarted
 # once more so the theme is back straight away; otherwise it takes from Discord's next start.
+# Since late 2026 /Applications/Discord.app is only a launcher (it has a launcher.conf) and
+# the real app lives in ~/Library/Application Support/discord/app-<version>/Discord.app, a
+# new folder for every update: Vencord goes into that one
+DATA="$HOME/Library/Application Support/discord"
 APP=/Applications/Discord.app
+if [ -f "$APP/Contents/Resources/launcher.conf" ]; then
+    APP=$(ls -d "$DATA"/app-*/Discord.app 2>/dev/null | sort -V | tail -1)
+fi
 RES="$APP/Contents/Resources"
 [ -d "$APP" ] && [ -d "$HOME/Library/Application Support/Vencord" ] || exit 0
 [ -f "$RES/_app.asar" ] && exit 0  # still in
@@ -12,7 +19,7 @@ RES="$APP/Contents/Resources"
 # a patched file there makes the update fail and Discord stop opening. It's tried again
 # when the files change, and every 15 minutes
 pgrep -f "ShipIt com.discord" >/dev/null && exit 0
-next=$(sed -n 's/^next = "\(.*\)"/\1/p' "$HOME/Library/Application Support/discord/install-state/app.toml" 2>/dev/null)
+next=$(sed -n 's/^next = "\(.*\)"/\1/p' "$DATA/install-state/app.toml" 2>/dev/null)
 have=$(defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null)
 [ -n "$next" ] && [ "$next" != "$have" ] && exit 0
 # what it did goes to a log, so a failure can be looked at

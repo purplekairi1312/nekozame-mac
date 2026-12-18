@@ -366,13 +366,19 @@ fi
 step "Discord in nekozame (with Vencord)"
 if [ -d /Applications/Discord.app ]; then
     VC="$HOME/Library/Application Support/Vencord"
-    if [ ! -f /Applications/Discord.app/Contents/Resources/_app.asar ]; then
+    # newer Discord: /Applications/Discord.app is only a launcher, the real app is in
+    # ~/Library/Application Support/discord/app-<version> (one folder per update)
+    DAPP=/Applications/Discord.app
+    if [ -f "$DAPP/Contents/Resources/launcher.conf" ]; then
+        DAPP=$(ls -d "$HOME/Library/Application Support/discord"/app-*/Discord.app 2>/dev/null | sort -V | tail -1)
+    fi
+    if [ -n "$DAPP" ] && [ ! -f "$DAPP/Contents/Resources/_app.asar" ]; then
         # vencord goes into the official app; discord has to be closed for it
         osascript -e 'quit app "Discord"' 2>/dev/null || true
         tmp=$(mktemp -d)
         fetch https://github.com/Vendicated/VencordInstaller/releases/latest/download/VencordInstallerCli-darwin "$tmp/vencord"
         chmod +x "$tmp/vencord"
-        "$tmp/vencord" -install -location /Applications/Discord.app </dev/null >/dev/null
+        "$tmp/vencord" -install -location "$DAPP" </dev/null >/dev/null
         rm -rf "$tmp"
     fi
     mkdir -p "$VC/themes" "$VC/settings"
@@ -405,7 +411,7 @@ PY
 <plist version="1.0"><dict>
   <key>Label</key><string>com.nekozame.vencord</string>
   <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>$VAPP</string></array>
-  <key>WatchPaths</key><array><string>/Applications/Discord.app/Contents/Resources</string></array>
+  <key>WatchPaths</key><array><string>/Applications/Discord.app/Contents/Resources</string><string>$HOME/Library/Application Support/discord</string></array>
   <key>StartInterval</key><integer>900</integer>
   <key>RunAtLoad</key><true/>
 </dict></plist>
