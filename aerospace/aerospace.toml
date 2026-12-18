@@ -256,11 +256,13 @@ run = 'move-node-to-workspace --focus-follows-window 7'
 [[on-window-detected]]
 if.app-id = 'com.valvesoftware.steam.helper'
 run = 'move-node-to-workspace --focus-follows-window 7'
-# a game streamed from another computer (Steam Remote Play): fullscreen on 7, over the
-# Steam window, like a game played here (Ctrl+Cmd+F gives it back its tile)
+# a game streamed from another computer (Steam Remote Play): macOS's own fullscreen, a
+# space of its own. the stream keeps the game's shape, so as a window it can't fill a
+# wide screen; fullscreen it does. a moment later, once the window is up
+# (Ctrl+Cmd+Shift+F gives it back as a window, on 7)
 [[on-window-detected]]
 if.app-id = 'com.valvesoftware.steam.streamingclient'
-run = ['move-node-to-workspace --focus-follows-window 7', 'fullscreen on']
+run = ['move-node-to-workspace --focus-follows-window 7', 'exec-and-forget sleep 1.5; for w in $(/opt/homebrew/bin/aerospace list-windows --all --app-bundle-id com.valvesoftware.steam.streamingclient --format "%{window-id}"); do /opt/homebrew/bin/aerospace macos-native-fullscreen on --window-id $w; done']
 [[on-window-detected]]
 if.app-id = 'com.heroicgameslauncher.hgl'
 run = 'move-node-to-workspace --focus-follows-window 7'
