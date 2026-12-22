@@ -81,7 +81,7 @@ def main(lib):
         for d in ("saves", "states"):
             os.makedirs(os.path.join(SAVES, "pcsx2", d), exist_ok=True)
         ini = os.path.join(SUPPORT, "PCSX2/inis/PCSX2.ini")
-        set_ini(ini, "Folders", {"Bios": bios, "MemoryCards": f"{SAVES}/pcsx2/saves", "SaveStates": f"{SAVES}/pcsx2/states"})
+        set_ini(ini, "Folders", {"Bios": bios, "MemoryCards": f"{SAVES}/pcsx2/saves", "Savestates": f"{SAVES}/pcsx2/states"})
         set_ini(ini, "GameList", {"RecursivePaths": os.path.join(roms, "ps2")})
         set_ini(ini, "UI", {"SetupWizardIncomplete": "false"})
         ok("PCSX2: BIOS, games, memory cards and save states")

@@ -109,11 +109,24 @@ step "Your saves"
 if [ -s "$SAVES_CONF" ]; then
     ok "syncing (where to: nekozame-saves setup)"
 elif [ -n "$SHARED" ] && ask "Sync your saves with $ROOT/saves, like your other machines? (the newest wins, nothing thrown away)"; then
+    mkdir -p "$HOME/.local/bin"
     curl -fsSL -o "$HOME/.local/bin/nekozame-saves" "$OS/system_files/usr/bin/nekozame-saves"
     chmod +x "$HOME/.local/bin/nekozame-saves"
-    printf '{\n  "remote": {"type": "folder", "path": "%s/saves"}\n}\n' "$ROOT" > "$SAVES_CONF"
+    # over ssh when the NAS takes your ssh key: a share on macOS goes stale, and a background
+    # job can't read one without a permission prompt. it's the same folder either way
+    echo "  over ssh is the reliable way on a Mac, if your ssh key opens the NAS without a password"
+    if ask "Reach the saves over ssh?" false; then
+        host=$(gum input --header "The NAS over ssh (e.g. me@mynas):")
+        there=$(gum input --header "The saves folder on the NAS itself (e.g. /srv/Emulation/saves):")
+        ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" test -d "$there" ||
+            { echo "  ssh to $host didn't open that folder: check the key and the path, then run this again"; exit 1; }
+        printf '{\n  "remote": {"type": "ssh", "host": "%s", "path": "%s"}\n}\n' "$host" "$there" > "$SAVES_CONF"
+        ok "saves: $host:$there"
+    else
+        printf '{\n  "remote": {"type": "folder", "path": "%s/saves"}\n}\n' "$ROOT" > "$SAVES_CONF"
+        ok "saves: $ROOT/saves"
+    fi
     chmod 600 "$SAVES_CONF"
-    ok "saves: $ROOT/saves"
 fi
 if [ -s "$SAVES_CONF" ]; then
     # updated with the rest; every 10 minutes, but never while an emulator is open
