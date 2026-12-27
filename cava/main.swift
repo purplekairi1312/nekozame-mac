@@ -2,7 +2,7 @@
 // it listens through a macOS audio tap: a read-only copy of the system's output.
 // nothing about your audio changes (no virtual device, no routing, same output,
 // same sample rate), and the tap's private device doesn't show up anywhere.
-// the samples go to cava, and cava's bars go to SketchyBar's "cava" item.
+// the samples go to cava, and cava's bars go to SketchyBar's cava.1 to cava.14 items.
 import AudioToolbox
 import CoreAudio
 import Foundation
@@ -47,7 +47,7 @@ guard err == noErr else { fail("can't open the tap", err) }
 let conf = FileManager.default.temporaryDirectory.appendingPathComponent("nekozame-cava.conf")
 try! """
 [general]
-bars = 14
+bars = \(barCount)
 framerate = 20
 autosens = 1
 [input]
@@ -114,6 +114,16 @@ guard err == noErr else { fail("can't start the tap", err) }
 
 // cava's bars → the bar, as ▁▂▃▄▅▆▇█; hidden after a second of silence
 let blocks = Array("▁▂▃▄▅▆▇█")
+// the bars' colors, left to right: a gradient through the transfeminine flag's stripes, as in
+// nekozame-theme's cava. every bar gets its own blended color
+let flag: [[Double]] = [[0x73, 0xde, 0xff], [0xff, 0xe2, 0xee], [0xff, 0xb5, 0xd6], [0xff, 0x8d, 0xc0],
+                        [0xff, 0xb5, 0xd6], [0xff, 0xe2, 0xee], [0x73, 0xde, 0xff]]
+let barCount = 14
+let colors: [String] = (0..<barCount).map { i in
+    let t = Double(i) / Double(barCount - 1) * Double(flag.count - 1)
+    let k = min(Int(t), flag.count - 2), f = t - Double(k)
+    return (0..<3).map { String(format: "%02x", Int((flag[k][$0] + (flag[k + 1][$0] - flag[k][$0]) * f).rounded())) }.joined()
+}
 var quietFrames = 0
 var shown = true
 func bar(_ args: [String]) {
@@ -146,14 +156,21 @@ fromCava.fileHandleForReading.readabilityHandler = { h in
         let levels = line.compactMap { $0 >= 48 && $0 <= 55 ? Int($0 - 48) : nil }
         if levels.allSatisfy({ $0 == 0 }) {
             quietFrames += 1
-            if quietFrames == 20 && shown { shown = false; bar(["--set", "cava", "drawing=off"]); tmux("") }
+            if quietFrames == 20 && shown { shown = false; bar(["--set", "/cava\\..*/", "drawing=off"]); tmux("") }
             continue
         }
         quietFrames = 0
         shown = true
-        let bars = String(levels.map { blocks[$0] })
-        bar(["--set", "cava", "drawing=on", "label=" + bars])
-        tmux(bars)
+        let bars = levels.map { blocks[$0] }
+        // the bar's items cava.1 to cava.14 hold one bar each and are given their color here;
+        // tmux gets the colors written into the text
+        var args = ["--set", "/cava\\..*/", "drawing=on"], styled = ""
+        for (i, block) in bars.prefix(barCount).enumerated() {
+            args += ["--set", "cava.\(i + 1)", "label=\(block)", "label.color=0xff" + colors[i]]
+            styled += "#[fg=#\(colors[i])]\(block)"
+        }
+        bar(args)
+        tmux(styled)
     }
 }
 

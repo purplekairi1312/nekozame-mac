@@ -119,10 +119,16 @@ sketchybar --add item weather right \
            --subscribe weather system_woke \
            --move weather after clock
 
-# cava's bars, next to what's playing (nekozame-cava fills them in; hidden in silence)
-sketchybar --add item cava right \
-           --set cava drawing=off icon.drawing=off background.drawing=off \
-                 label.font="Hack Nerd Font:Bold:12.0" label.color=$PINK label.padding_left=2  # cava's bars: Hack's blocks
+# cava's bars, next to what's playing (nekozame-cava fills them in and colors them: a
+# gradient through the transfeminine flag; hidden in silence). one item for every bar, so
+# each has its own color (items on the right are added from right to left)
+for i in 14 13 12 11 10 9 8 7 6 5 4 3 2 1; do
+    sketchybar --add item cava.$i right \
+               --set cava.$i drawing=off icon.drawing=off background.drawing=off padding_left=0 padding_right=0 \
+                     label.font="Hack Nerd Font:Bold:12.0" label.color=$PINK \
+                     label.padding_left=0 label.padding_right=0  # cava's bars: Hack's blocks
+done
+sketchybar --set cava.1 padding_left=4 label.padding_left=2 --set cava.14 padding_right=4 label.padding_right=8
 
 # the macOS menu bar's icons: mirrored in when SketchyBar can (not on macOS 27 yet),
 # and a button that shows the real menu bar for a moment
@@ -132,7 +138,7 @@ sketchybar --add item tray right \
                  click_script="$P/tray_toggle.sh"
 
 # the rounded bar: one pill behind everything
-sketchybar --add bracket pill apple '/space\..*/' aerospace front_app cava shazam media tray volume tailscale bluetooth network $BATTERY weather clock \
+sketchybar --add bracket pill apple '/space\..*/' aerospace front_app '/cava\..*/' shazam media tray volume tailscale bluetooth network $BATTERY weather clock \
            --set pill background.color=$BG background.corner_radius=12 background.height=34 \
                       background.border_width=2 background.border_color=$PANEL
 
